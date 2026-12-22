@@ -27,4 +27,4 @@ FixRunbook performs all analysis natively within Atlassian Cloud with zero third
 All stored project configurations, incident forensic records, and leaderboard indexes remain isolated inside the customer tenant's Atlassian Forge Storage (`@forge/kvs`) and are governed directly by Atlassian Cloud app lifecycle and uninstallation policies.
 
 ## 5. Contact
-For privacy questions or support regarding FixRunbook, please contact **Khyati Majmudar** at `khyati.ninad@gmail.com` or open an issue at https://github.com/khyatim02/FixRunBook.
+For privacy questions or support regarding FixRunbook, please contact **Khyati Majmudar** at `khyati.ninad@gmail.com` or open an issue at https://github.com/KhyatiNinad/atlassian-forge.

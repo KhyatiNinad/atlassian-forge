@@ -1,113 +1,65 @@
-# ScopeShield — Judge Setup, Installation & Testing Guide
+# ScopeShield — Judge Setup, Configuration & Testing Runbook (`JUDGES-SCOPESHIELD.md`)
 
-This guide provides step-by-step instructions for installing, configuring, and verifying **ScopeShield** in a fresh Atlassian Cloud judging environment (**Jira Cloud + Confluence Cloud**).
+This guide provides complete, step-by-step instructions to install, configure, integrate, and verify **ScopeShield (`v2.3.0`)** in a fresh Atlassian Cloud judging environment.
 
----
-
-## 1. Prerequisites & Required Integrations
-
-Before setting up ScopeShield, ensure your judge environment includes:
-
-1. **An Atlassian Cloud Site (`https://<your-site>.atlassian.net`)** with **both products active** on the same site:
-   - **Jira Software / Jira Cloud** (Free, Standard, Premium, or Enterprise)
-   - **Confluence Cloud** (Free, Standard, Premium, or Enterprise)
-   - *Note:* ScopeShield runs natively on Atlassian Forge (`nodejs22.x`). On sites **with Atlassian Rovo enabled** (Standard/Premium/Enterprise or Atlassian Demo sites), the **ScopeShield SOW Auditor** Rovo Agent is also available automatically in Rovo Chat and Jira Automation. On **Free** sites without Rovo credits, ScopeShield still works 100% via its Jira Issue Panel, Project Settings, and background triggers.
-2. **Site Administrator Permissions:** You must be a Jira & Confluence administrator on `<your-site>.atlassian.net` to install Forge apps and configure Project Settings.
-3. *(Only if deploying from source instead of using an installation link)*:
-   - **Node.js 22.x** and `npm`
-   - **Atlassian Forge CLI** (`npm install -g @forge/cli` or `npx forge`), logged in via `forge login` with an Atlassian API token.
+> **Architecture Highlights:**  
+> * **100% *Runs on Atlassian* Eligible:** Serverless Forge runtime, zero external databases, zero external network egress, and zero third-party API keys.  
+> * **Zero-Config AI Cost Model (`$0` Vendor Billing):** AI SOW audits run inside **Atlassian Rovo (`ScopeShield SOW Auditor`)** using your judging site's Rovo credits (`get-scope-context` → Rovo reasoning → `save-scope-verdict`), backed by an instant **`$0` deterministic governance engine** for automatic triggers and non-Rovo sites.
 
 ---
 
-## 2. Installing ScopeShield (Choose Option A or Option B)
+## 1. Environment Prerequisites
 
-ScopeShield integrates across **Jira Cloud** and **Confluence Cloud**. It **must be installed on both products** on your site so Jira can read Confluence SOW pages and create nested Confluence Change Order pages.
+Before installing ScopeShield, verify your judging site meets the following requirements:
 
-### Option A: Install via Pre-Deployed Forge Distribution Link
-1. Open the ScopeShield **Installation Link** provided on the hackathon submission page.
-2. Select your Atlassian Cloud site (`https://<your-site>.atlassian.net`).
-3. Ensure **both Jira and Confluence** are selected/authorized when prompted to grant app scopes.
-4. Confirm installation. Verify ScopeShield appears under **Jira → Apps → Manage your apps** and **Confluence → Apps**.
-
-### Option B: Deploy & Install from Source (`github.com/khyatim02/ScopeShield`)
-1. **Clone & install dependencies:**
-   ```bash
-   git clone https://github.com/khyatim02/ScopeShield.git
-   cd ScopeShield
-   npm install
-   npm install --prefix static/issue-panel
-   npm install --prefix static/project-settings
-   ```
-2. **Build the React Custom UI bundles:**
-   ```bash
-   npm run build
-   ```
-   *(Builds `static/issue-panel/build` and `static/project-settings/build`.)*
-3. **Register & Deploy to your Forge Developer Space:**
-   *(Skip `forge register` if deploying under your own existing App ID in `manifest.yml`; otherwise run `forge register` first so `app.id` belongs to your Atlassian account.)*
-   ```bash
-   npx forge login
-   npx forge deploy -e production --approve MAJOR_VERSION_RULE
-   ```
-   *(`--approve MAJOR_VERSION_RULE` acknowledges the `core:llm` module declared in `manifest.yml`.)*
-4. **Install into BOTH Jira and Confluence on your test site:**
-   ```bash
-   npx forge install -e production -s <your-site>.atlassian.net -p jira --confirm-scopes
-   npx forge install -e production -s <your-site>.atlassian.net -p confluence --confirm-scopes
-   ```
-5. **Run Local Automated Unit Verification (Optional Sanity Check):**
-   ```bash
-   node test/verifyScopeAnalyzer.js
-   ```
-   Expected result: `ALL UNIT TESTS PASSED SUCCESSFULLY! (100%)` (`7/7` checks pass, including unit verification for all 4 Rovo Actions and Rovo verdict preservation across Hold label updates).
-
-### Permissions & Modules Used by ScopeShield (`manifest.yml`)
-- **Eligibility:** **Runs on Atlassian** (zero external egress — all compute, storage, and AI stay inside Atlassian Cloud)
-- **Jira:** `read:jira-work`, `write:jira-work`
-- **Confluence:** `read:confluence-content.all`, `write:confluence-content`, `read:page:confluence`, `write:page:confluence`, `read:space:confluence`
-- **Storage & Compute:** `storage:app` (`@forge/kvs`, zero external database), `nodejs22.x`
-- **AI & Governance Modules:** `rovo:agent` (`ScopeShield SOW Auditor`) + 4 Forge `action` modules (`get-scope-context`, `save-scope-verdict`, `hold-issue-for-scope`, `draft-change-order`)
+1. **Atlassian Cloud Site Admin Access:** You must be a **Site Administrator** on the target Atlassian Cloud site to install a shared Forge app.
+2. **Products Active on the Same Site:**
+   * **Jira Cloud** (Jira Software Scrum/Kanban project or Jira Work Management project).
+   * **Confluence Cloud** (on the same Atlassian site).
+3. **Atlassian Rovo Enabled (Recommended for Full AI Flow):**
+   * Confirm the **Ask Rovo** button appears in the top Jira/Confluence navigation bar so **`ScopeShield SOW Auditor`** can run Rovo-powered semantic SOW audits.
+   * *Fallback Guarantee:* Even on **Free** sites without Rovo credits, ScopeShield works completely via its automatic Jira triggers, Issue Panel, financial burn gauges, deterministic SOW scope classifier, `Flag & Hold`, `Draft Change Order in Confluence`, and `Portfolio Margin & Scope Radar`.
 
 ---
 
-## 3. Zero-Egress Governance & Rovo Agent Integration
+## 2. Step 1 — Install ScopeShield on Your Atlassian Site
 
-ScopeShield works **out of the box with zero API keys and zero external network calls**:
-- **Automatic Background Core (`Runs on Atlassian`, `$0` Cost):** Background Jira triggers (`avi:jira:created:issue`, `avi:jira:updated:issue`) evaluate tickets deterministically against the linked Confluence SOW and compute exact dollar cost, utilization, and gross margin at zero token cost.
-- **Atlassian Rovo Agent (`ScopeShield SOW Auditor` — Customer Site Rovo Credits):**
-  - Available automatically on any site with **Atlassian Rovo** active (no API keys needed; billed strictly to the host site's Rovo credit pool).
-  - **Interactive Rovo Chat:** Open any Jira issue, open **Ask Rovo / Rovo Chat**, select **`ScopeShield SOW Auditor (Jira)`**, and click *"Audit this Jira ticket against our Confluence SOW"*. Rovo reads the ticket & SOW via `get-scope-context`, reasons against exclusions, writes the verdict via `save-scope-verdict` (immediately refreshing the Issue Panel & Scope Radar), and can run `hold-issue-for-scope` or `draft-change-order`.
-  - **Automated Jira Automation Rule (Optional):** Under **Project/Space Settings → Automation**, create a rule (*When Issue Created/Updated → Use Rovo agent: `ScopeShield SOW Auditor`*) for zero-touch Rovo AI triage on every new ticket.
+### Using the Hackathon Forge Installation Link
+1. Open the **Forge Installation Link** provided in the Devpost submission.
+2. Select your Atlassian Cloud judging site from the dropdown.
+3. Authorize the requested Forge scopes (Jira read/write, Confluence read/write/page/space, and Forge App Storage) for **both Jira and Confluence** on your site.
+   * *Important:* ScopeShield must be installed into **both Jira and Confluence** on the same site so Jira tickets can read Confluence Statements of Work and create nested Confluence Change Order pages.
+4. Confirm installation and verify **ScopeShield** appears under **Jira → Apps → Manage your apps** and **Confluence → Apps**.
 
 ---
 
-## 4. Confluence & Jira Environment Configuration
+## 3. Step 2 — Set Up the Sample Confluence SOW
 
-Follow these three steps before testing tickets:
+ScopeShield evaluates live Jira tickets against a signed Statement of Work (SOW) stored in Confluence. Create one baseline SOW page to test In-Scope, Out-of-Scope, and Change Order workflows immediately:
 
-### Step 4.1: Create the Baseline SOW Page in Confluence
 1. Go to `https://<your-site>.atlassian.net/wiki/home`.
-2. Open or create a Confluence Space (e.g., `Software Development`).
+2. Open or create a Confluence Space (e.g., Space Name: `MobileBanking SOW`, Space Key: `MBSOW` or `SD`).
 3. Create and publish a new page titled:  
    **`Mobile Banking MVP — UPI Payments Only (SOW v1.0)`**
-4. Paste the following sample Statement of Work content and click **Publish**:
+4. Add the following body content and click **Publish**:
 
    ```text
    Statement of Work (SOW v1.0): Mobile Banking MVP — UPI Payments Only
    Client: FinPay Digital Bank | Delivery Partner: ScopeShield Consulting
 
-   Approved Project Budget: $40,000 USD
-   Total Capacity Cap: 50 Story Points
-   Blended Hourly Rate: $100 / hour (8 hrs/point = $800/point)
-   Target Gross Margin: 35%
+   Contract Baseline:
+   - Approved Project Budget: $40,000 USD
+   - Total Capacity Cap: 50 Story Points
+   - Blended Hourly Rate: $100 / hour (8 hrs/point = $800/point)
+   - Target Gross Margin: 35%
 
-   Section 2 — Approved In-Scope Deliverables
+   Section 2 — Approved In-Scope Deliverables:
    - Customer onboarding and VPA / UPI handle registration
    - Domestic UPI peer-to-peer and merchant QR code scanner payments
    - NPCI callback handling, transaction history, and digital receipts
    - User authentication and domestic bank transfers
 
-   Section 3.1 — Explicit Out-of-Scope Exclusions
+   Section 3.1 — Explicit Out-of-Scope Exclusions:
    - International payments, SWIFT wire transfers, cross-border FX settlement
    - Cryptocurrency wallets, Bitcoin/Ethereum/Web3 integrations
    - CRM sync integrations (Salesforce, HubSpot) and full UI/Flutter rewrites
@@ -117,91 +69,106 @@ Follow these three steps before testing tickets:
 
 ---
 
-### Step 4.2: Confirm Your Jira Project's Story Points Field ID
-1. Create or open a Jira Software project (e.g., key `SCRUM` or `PAY`).
-2. Ensure the **Story Points** (or **Story point estimate**) field is visible on the Issue Create/View layout (**Project Settings → Issue types / Layout**).
-3. Identify the field ID:
-   - **Company-managed Jira Software projects** typically use `customfield_10016` (ScopeShield's default).
-   - **Team-managed projects** sometimes use a different ID (e.g., `customfield_10036` or `customfield_10028`).
-   - *Quick check:* Open `https://<your-site>.atlassian.net/rest/api/3/field` in a logged-in tab and search (`Ctrl+F`) for `"Story point"` to confirm the exact `customfield_XXXXX` `id`.
+## 4. Step 3 — Configure ScopeShield Project Settings
 
----
+Every Jira project stores its contract baseline independently inside Forge storage.
 
-### Step 4.3: Configure ScopeShield in Jira Project Settings
-1. In your Jira project sidebar, navigate to **Project settings** (or **Space settings** in updated Jira navigation) → **ScopeShield Budget & SOW**.
+### Verify Your Jira Story Points Custom Field ID
+1. Create or open a Jira Software project (e.g., key `SCOPE` or `SCRUM`).
+2. Ensure **Story Points** (or **Story point estimate**) is enabled on the project's Story Issue Screen/Layout (**Project Settings → Issue types / Layout**).
+3. Confirm the custom field ID:
+   * **Company-managed projects** typically use `customfield_10016` (ScopeShield's default).
+   * **Team-managed projects** or custom sites may use another ID (e.g., `customfield_10031`).
+   * *Quick check:* Open `https://<your-site>.atlassian.net/rest/api/3/field` in a logged-in browser tab and search (`Ctrl+F`) for `"Story point"` to verify the exact `customfield_XXXXX` `id`.
+
+### Save ScopeShield Baseline Configuration
+1. Open your Jira project and navigate in the left sidebar to **Project settings** (or **Space settings** → **Apps**) → **ScopeShield Budget & SOW**.
 2. On the **Baseline & SOW Configuration** tab, enter:
-   - **Approved Project Budget ($ USD):** `40000`
-   - **Capacity Cap (Story Points):** `50`
-   - **Blended Hourly Rate ($/hr):** `100`
-   - **Hours per Story Point:** `8`
-   - **Target Gross Margin (%):** `35`
+   * **Approved Project Budget ($ USD):** `40000`
+   * **Capacity Cap (Story Points):** `50`
+   * **Blended Hourly Rate ($/hr):** `100`
+   * **Hours per Story Point:** `8`
+   * **Target Gross Margin (%):** `35`
 3. Under **2. Teamwork Graph & SOW Source-of-Truth**:
-   - Paste your Confluence SOW **Page URL or Page ID** into **Confluence SOW Page ID or URL**.
-   - Click **Test Connection**. Confirm you see a green success banner displaying the **Linked Title** and **Space ID**.
-   - Confirm **Story Points Custom Field ID** (`customfield_10016` or the ID verified in Step 4.2).
-   - Select **AI Engine Provider** (`Auto-Detect` works with zero external setup).
+   * Paste your Confluence SOW **Page URL or Page ID** into **Confluence SOW Page ID or URL**.
+   * Click **Test Connection** — verify a green banner displays the **Linked Title** and **Space ID**.
+   * Confirm **Story Points Custom Field ID** (`customfield_10016` or the ID verified above).
+   * Keep **Governance & AI Engine Mode** on **`Runs on Atlassian ($0 Deterministic Core + Customer Rovo Agent)`**.
 4. Click **Save Configuration**.
 
 ---
 
-## 5. Judge Verification Walkthrough (End-to-End Test Plan)
+## 5. Step 4 — Optional Integrations & Automation Setup
 
-Once configured, execute these four scenarios to verify every core ScopeShield feature:
+ScopeShield works immediately after Step 3 with no API keys required. On Rovo-enabled sites, the following capabilities are also available:
 
-### Scenario 1: In-Scope Ticket Verification (`IN_SCOPE`)
-1. Click **+ Create** in Jira's top navigation bar.
-2. Create a **Story** in your configured project:
-   - **Summary:** `Implement QR code scanner for UPI payments`
-   - **Description:** `Support VPA validation and merchant UPI QR code scanning per SOW Section 2.`
-   - **Story Points:** `5`
-3. Open the newly created Jira issue and expand **ScopeShield — Scope & Margin Guard** in the main issue view.
-4. **Expected Result:**
-   - Green **`In-Scope Deliverable`** verdict badge.
-   - Ticket Impact = **`$4,000`** (`5 pts × 8 hrs × $100/hr`), healthy budget burn gauge, and SOW citation.
-
-### Scenario 2: Live Scope Creep & Margin Breach Detection (`OUT_OF_SCOPE`)
-1. Click **+ Create** in Jira.
-2. Create a new **Story**:
-   - **Summary:** `Add International SWIFT Wire Transfer`
-   - **Description:** `Support cross-border international SWIFT wire transfers and multi-currency FX conversions.`
-   - **Story Points:** `20` *(if created before setting points, open the ticket, set Story Points to `20`, and click the panel's refresh icon)*.
-3. Open the issue and wait a few seconds for the automatic Forge `avi:jira:created:issue` / `updated:issue` trigger evaluation to complete.
-4. **Expected Result:**
-   - Red **`Scope Creep Detected (Out of Scope)`** alert (`95% Confidence`).
-   - Ticket Impact = **`$16,000`** (`20 pts`), pushing total committed spend & budget utilization gauge cleanly past baseline (or showing exact updated project utilization/margin).
-   - Cites **`Section 3.1 — Supported Payment Rails (Domestic UPI Only)`**.
-
-### Scenario 3: 1-Click Connected Governance Actions
-Inside the **ScopeShield — Scope & Margin Guard** panel on the `Add International SWIFT Wire Transfer` issue:
-1. Click **Flag & Hold Ticket**.
-   - **Expected Result:** Jira adds the **`scopeshield-hold`** label to the ticket, posts a ScopeShield Hold comment, and updates the panel button state to `✓ Ticket Held for Scope`.
-2. Click **Draft Change Order in Confluence**.
-   - **Expected Result:** ScopeShield creates a child page under your Confluence SOW titled `[Change Order] <KEY>: Add International SWIFT Wire Transfer` with pre-filled scope deviation analysis, dollar impact table, and sponsor sign-off lines, posts the Confluence link as a Jira comment, and turns the button into **View Change Order in Confluence →**.
-3. Click **View Change Order in Confluence →** to confirm seamless cross-product navigation.
-
-### Scenario 4: Portfolio Margin & Scope Radar
-1. Return to **Project settings → ScopeShield Budget & SOW** and switch to the **Project Margin & Scope Radar** tab.
-2. Click **Scan Project Backlog** (or **Refresh Radar**).
-3. **Expected Result:**
-   - KPI cards show **Approved Budget**, **Total Committed**, **Projected Gross Margin**, and **Out-of-Scope Caught** (`$16,000`).
-   - The governance table lists evaluated tickets, showing `OUT OF SCOPE`, status `HELD`, and a clickable **View Confluence Page** link to the drafted Change Order.
-
-### Scenario 5: Atlassian Rovo Agent Audit *(Sites with Rovo Enabled)*
-1. On a Rovo-enabled site, open your Jira issue (`Add International SWIFT Wire Transfer`) and click **Ask Rovo** / **Rovo Chat** in the top navigation bar.
-2. Switch agent to **`ScopeShield SOW Auditor`** and click **`Audit this Jira ticket against our Confluence SOW`**.
-3. **Expected Result:**
-   - Rovo calls **`get-scope-context`** to load the issue, financial metrics, and SOW excerpt, evaluates the ticket using **the site's Rovo credits**, and persists the verdict via **`save-scope-verdict`**.
-   - Refreshing the Jira Issue Panel displays `Audited by: Atlassian Rovo Agent (Customer-Billed Rovo Credits)`.
-   - Asking Rovo to hold the ticket or draft a Change Order invokes **`hold-issue-for-scope`** or **`draft-change-order`** cleanly.
+1. **Interactive Atlassian Rovo Agent (`ScopeShield SOW Auditor`):**
+   * Automatically registered upon Forge installation (`ScopeShield SOW Auditor` with 4 Forge Actions: `Get Scope Context & SOW`, `Save Scope Verdict`, `Flag & Hold Jira Issue`, and `Draft Confluence Change Order`).
+   * Open **Ask Rovo** from Jira's top navigation bar and select **`ScopeShield SOW Auditor (Jira)`** in the agent switcher.
+2. **Optional Zero-Click Jira Automation Rule (Rovo Credits):**
+   * To auto-trigger Rovo SOW audits on every new or updated ticket using your site's Rovo credits:
+     1. Open **Project Settings → Automation → Create rule**.
+     2. **Trigger:** `Issue created` (or `Field value changed` on Story Points).
+     3. **Action:** `Use Rovo agent` → select **`ScopeShield SOW Auditor (Jira)`**, prompt:
+        `Audit Jira issue {{issue.key}} against the linked Confluence SOW using get-scope-context, and persist your verdict, reasoning, confidence, and SOW citation via save-scope-verdict.`
 
 ---
 
-## 6. Troubleshooting
+## 6. Step 5 — End-to-End Verification Walkthrough for Judges
 
-| Symptom | Cause | Fix |
-| :--- | :--- | :--- |
-| **`Test Connection` fails with HTTP 403 / 404** | App is not installed on Confluence or page is restricted | Ensure ScopeShield is installed on **both Jira and Confluence** (`forge install -p confluence`), and confirm the SOW page is published (not an unpublished draft) in a non-restricted space. |
-| **Issue Panel shows `UNCONFIGURED`** | Baseline not saved in Project Settings | Open **Project settings → ScopeShield Budget & SOW**, run **Test Connection**, and click **Save Configuration**. |
-| **Ticket Cost displays `$0` despite points entered** | Project uses a non-default Story Points custom field ID | Check `/rest/api/3/field` for your project's `"Story point"` field ID, update **Story Points Custom Field ID** in ScopeShield settings, save, and click re-analyze (`↻`). |
-| **Panel stays on loading spinner after ticket creation** | Jira trigger ran before points were edited or took >2s | Wait 3–5 seconds or click the **Re-analyze (`↻`)** button in the top-right of the ScopeShield panel. |
-| **`Draft Change Order` fails after manually moving SOW** | Missing `confluenceSpaceId` in saved config | Re-run **Test Connection** on the SOW URL and click **Save Configuration**. |
+### Test 1: In-Scope Ticket Verification (`IN_SCOPE`)
+1. Click **+ Create** in Jira and create a **Story** in your configured project:
+   * **Summary:** `Domestic UPI Payment Rails Integration`
+   * **Description:** `Integrate domestic UPI real-time peer-to-peer and merchant payment rails per SOW Section 2.`
+   * **Story Points:** `13` *(if not shown on the Create modal, set it in the right-hand Details panel after opening the ticket)*.
+2. Open the issue and view **ScopeShield — Scope & Margin Guard** (under **View app actions** or expanded inline).
+3. Verify:
+   * Green **`In-Scope Deliverable`** verdict badge.
+   * **Ticket Impact:** **`$10,400`** (`13 Story Pts`), healthy budget utilization bar, positive projected margin, and SOW deliverables citation.
+
+### Test 2: Live Scope Creep & Margin Breach Detection (`OUT_OF_SCOPE`)
+1. Click **+ Create** in Jira and create a new **Story**:
+   * **Summary:** `Add International SWIFT Wire Transfer`
+   * **Description:** `Support cross-border international SWIFT wire transfers and multi-currency FX conversions to US and European bank accounts.`
+   * **Story Points:** `20`
+2. Open the ticket and wait ~3–5 seconds for ScopeShield's automatic trigger evaluation (or click the **Re-run (`🔄`)** icon if Story Points were added right after creation).
+3. Verify:
+   * Red **`Scope Creep Detected (Out of Scope)`** alert (`95% Confidence`).
+   * **Ticket Impact:** **`$16,000`** (`20 Story Pts`), updated **Total Committed** and **Budget Utilization** bar, margin breach warning, and SOW boundary citation (`Section 3.1`).
+
+### Test 3: Atlassian Rovo Agent Live Audit *(Sites with Rovo Enabled)*
+1. On your `Add International SWIFT Wire Transfer` ticket, click **Ask Rovo** / **Open Rovo Chat**.
+2. Switch the agent to **`ScopeShield SOW Auditor (Jira)`** and select or send:
+   `Audit this Jira ticket against our Confluence SOW`
+3. Verify:
+   * Rovo invokes **Get Scope Context & SOW**, inspects the ticket against SOW Section 3.1, and presents a confirmation card for **Save Scope Verdict** (`OUT_OF_SCOPE`, SOW citation `Section 3.1 — Explicit Out-of-Scope Exclusions`, and detailed audit reasoning).
+   * Click **Confirm selected** and refresh the Jira ticket.
+   * Confirm the **ScopeShield — Scope & Margin Guard** panel now displays **`100% Confidence`**, Rovo's exact SOW citation, and **`Audited by: Atlassian Rovo Agent (Customer-Billed Rovo Credits)`**.
+
+### Test 4: 1-Click Connected Governance (`Flag & Hold` + `Draft Change Order`)
+Inside the **ScopeShield — Scope & Margin Guard** panel on the out-of-scope ticket:
+1. Click **Flag & Hold Ticket**:
+   * Verify Jira applies the **`scopeshield-hold`** label, posts a ScopeShield Governance Hold comment, and updates the panel badge to **`ON HOLD`** / **`✓ Ticket Held for Scope`** (preserving Rovo's verdict and citation).
+2. Click **Draft Change Order in Confluence**:
+   * Verify ScopeShield generates a child page nested under your Confluence SOW titled `[Change Order] <KEY>: Add International SWIFT Wire Transfer` with pre-populated **Scope Deviation Analysis**, **Financial & Capacity Impact** table, and **Governance & Sign-Off** lines, and posts the link in Jira comments.
+3. Click **View Change Order in Confluence →** to inspect the live Confluence page.
+
+### Test 5: Portfolio Margin & Scope Radar
+1. Return to **Project settings → ScopeShield Budget & SOW** and switch to the **Project Margin & Scope Radar** tab.
+2. Click **Scan Project Backlog** (or **Refresh Radar**).
+3. Verify:
+   * Top KPI cards show **Approved Budget**, **Total Committed**, **Projected Gross Margin**, and **Out-of-Scope Caught** (`$16,000`).
+   * The governance table shows the evaluated backlog, displaying `OUT OF SCOPE`, status `HELD`, and a clickable **View Confluence Page** link to the drafted Change Order.
+
+---
+
+## 7. Troubleshooting for Judges
+
+| Symptom | Cause & Fix |
+| :--- | :--- |
+| **Test Connection** fails with HTTP 403 / 404 | ScopeShield must be installed into **both Confluence and Jira** on the same site via the installation link, and the SOW page must be **published** (not an unpublished draft) in a non-restricted space. |
+| Issue Panel shows **UNCONFIGURED** | Open **Project settings → ScopeShield Budget & SOW**, paste your SOW URL/ID, click **Test Connection**, and click **Save Configuration**. |
+| Ticket Cost displays **`$0`** despite Story Points entered | Your project may use a different custom field ID for Story Points (e.g., `customfield_10031` instead of `customfield_10016`). Verify the ID at `/rest/api/3/field`, update **Story Points Custom Field ID** in ScopeShield settings, save, and click **Re-run (`🔄`)**. |
+| Issue Panel stays on loading spinner after ticket creation | The background trigger may have run before Story Points were saved. Wait ~3–5 seconds or click the **Re-run (`🔄`)** button in the top-right of the ScopeShield panel. |
+| **`Ask Rovo`** doesn't show **`ScopeShield SOW Auditor`** | Ensure Rovo is active on your site (Standard/Premium/Enterprise or demo sandbox with Rovo credits) and click **Change agent** in the Rovo drawer to switch from the default Rovo assistant to **`ScopeShield SOW Auditor (Jira)`**. |
+| **`Draft Change Order`** fails after moving the SOW page | Re-run **Test Connection** in Project Settings so `confluenceSpaceId` updates cleanly, then click **Save Configuration**. |

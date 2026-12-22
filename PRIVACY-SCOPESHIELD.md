@@ -26,4 +26,4 @@ ScopeShield has **zero external network egress** and qualifies for Atlassian's *
 All stored project configurations and scope assessments remain inside the customer tenant's Atlassian Forge Storage (`@forge/kvs`) and are automatically governed by Atlassian Cloud app lifecycle and uninstallation policies.
 
 ## 5. Contact
-For privacy questions or support regarding ScopeShield, please contact **Khyati Majmudar** at `khyati.ninad@gmail.com` or open an issue at https://github.com/khyatim02/ScopeShield.
+For privacy questions or support regarding ScopeShield, please contact **Khyati Majmudar** at `khyati.ninad@gmail.com` or open an issue at https://github.com/KhyatiNinad/atlassian-forge.
