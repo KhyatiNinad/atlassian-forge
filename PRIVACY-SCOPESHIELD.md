@@ -1,6 +1,6 @@
 # ScopeShield Privacy Policy
 
-**Last Updated:** December 21, 2026  
+**Last Updated:** December 22, 2026  
 **Application:** ScopeShield (Atlassian Forge App)  
 **App ID:** `ari:cloud:ecosystem::app/5e6f8bcb-287b-489b-ae71-b185f6c88986`
 
@@ -15,7 +15,7 @@ ScopeShield runs on Atlassian Forge serverless compute (`nodejs22.x`) and uses A
   - Issue scope assessment records (issue key, issue summary, project key, scope verdict, reasoning, SOW citation, story points, and financial impact calculations).
   - Project evaluated issue key indexes.
 - **No External Personal Data Storage:** ScopeShield does **not** copy, store, or cache personal data (such as Atlassian `accountId`, email addresses, or user profiles) on external servers or databases, nor does it cache user data longer than 24 hours.
-- **Transient Processing:** Jira issue fields and linked Confluence SOW page content are read via Atlassian Forge APIs strictly to perform scope evaluations and generate Change Order drafts when triggered.
+- **Transient Processing:** Jira issue fields, linked Confluence SOW page content, and Atlassian Teamwork Graph queries (`requestTeamworkGraph` using `read:graph:*` scopes executed strictly as the active logged-in user) are processed transiently in memory to surface recent SOW suggestions, SOW page owners, scope evaluations, and Change Order drafts when triggered. Resolved user display names in generated Confluence Change Order pages reside strictly inside the customer's own Confluence instance.
 
 ## 3. Zero-Egress Architecture & AI Processing (`Runs on Atlassian`)
 ScopeShield has **zero external network egress** and qualifies for Atlassian's **Runs on Atlassian** program. No Jira or Confluence data is ever sent to third-party servers or external AI endpoints:

@@ -1,9 +1,10 @@
 # ScopeShield — Judge Setup, Configuration & Testing Runbook (`JUDGES-SCOPESHIELD.md`)
 
-This guide provides complete, step-by-step instructions to install, configure, integrate, and verify **ScopeShield (`v2.3.0`)** in a fresh Atlassian Cloud judging environment.
+This guide provides complete, step-by-step instructions to install, configure, integrate, and verify **ScopeShield (`v3.3.0`)** in a fresh Atlassian Cloud judging environment.
 
 > **Architecture Highlights:**  
 > * **100% *Runs on Atlassian* Eligible:** Serverless Forge runtime, zero external databases, zero external network egress, and zero third-party API keys.  
+> * **Atlassian Teamwork Graph Integration (`requestTeamworkGraph`):** Queries Atlassian's Teamwork Graph GraphQL API directly on behalf of the active user (`read:graph:*` scopes) for **1-Click Recent SOW Discovery** (`atlassianUserRecentlyViewed`) and live **SOW Owner & Accountability Resolution** (`confluencePageOwners` / `confluencePageContributors`) across Jira Issue Panels, Project Settings, and Confluence Change Orders.
 > * **Zero-Config AI Cost Model (`$0` Vendor Billing):** AI SOW audits run inside **Atlassian Rovo (`ScopeShield SOW Auditor`)** using your judging site's Rovo credits (`get-scope-context` → Rovo reasoning → `save-scope-verdict`), backed by an instant **`$0` deterministic governance engine** for automatic triggers and non-Rovo sites.
 
 ---
@@ -27,7 +28,7 @@ Before installing ScopeShield, verify your judging site meets the following requ
 ### Using the Hackathon Forge Installation Link
 1. Open the **Forge Installation Link** provided in the Devpost submission.
 2. Select your Atlassian Cloud judging site from the dropdown.
-3. Authorize the requested Forge scopes (Jira read/write, Confluence read/write/page/space, and Forge App Storage) for **both Jira and Confluence** on your site.
+3. Authorize the requested Forge scopes (Jira read/write, Confluence read/write/page/space, **Teamwork Graph `read:graph:*` scopes**, and Forge App Storage) for **both Jira and Confluence** on your site.
    * *Important:* ScopeShield must be installed into **both Jira and Confluence** on the same site so Jira tickets can read Confluence Statements of Work and create nested Confluence Change Order pages.
 4. Confirm installation and verify **ScopeShield** appears under **Jira → Apps → Manage your apps** and **Confluence → Apps**.
 
@@ -90,8 +91,8 @@ Every Jira project stores its contract baseline independently inside Forge stora
    * **Hours per Story Point:** `8`
    * **Target Gross Margin (%):** `35`
 3. Under **2. Teamwork Graph & SOW Source-of-Truth**:
-   * Paste your Confluence SOW **Page URL or Page ID** into **Confluence SOW Page ID or URL**.
-   * Click **Test Connection** — verify a green banner displays the **Linked Title** and **Space ID**.
+   * **Optional 1-Click Teamwork Graph Picker:** If you recently opened your Confluence SOW page, click its pill directly under **Recent SOW / Confluence Pages via Teamwork Graph** (`atlassianUserRecentlyViewed`) to auto-fill the Page ID, or paste the Confluence SOW **Page URL or Page ID** into **Confluence SOW Page ID or URL**.
+   * Click **Test Connection** — verify a green banner displays the **Linked Title**, **Space ID**, and **TWG Graph Owners** resolved via Teamwork Graph.
    * Confirm **Story Points Custom Field ID** (`customfield_10016` or the ID verified above).
    * Keep **Governance & AI Engine Mode** on **`Runs on Atlassian ($0 Deterministic Core + Customer Rovo Agent)`**.
 4. Click **Save Configuration**.
@@ -124,7 +125,7 @@ ScopeShield works immediately after Step 3 with no API keys required. On Rovo-en
 2. Open the issue and view **ScopeShield — Scope & Margin Guard** (under **View app actions** or expanded inline).
 3. Verify:
    * Green **`In-Scope Deliverable`** verdict badge.
-   * **Ticket Impact:** **`$10,400`** (`13 Story Pts`), healthy budget utilization bar, positive projected margin, and SOW deliverables citation.
+   * **Ticket Impact:** **`$10,400`** (`13 Story Pts`), healthy budget utilization bar, positive projected margin, SOW deliverables citation, and the **`Teamwork Graph SOW Context` (`TWG GRAPHQL`)** card listing the Confluence **SOW Owner(s)**.
 
 ### Test 2: Live Scope Creep & Margin Breach Detection (`OUT_OF_SCOPE`)
 1. Click **+ Create** in Jira and create a new **Story**:
@@ -150,7 +151,7 @@ Inside the **ScopeShield — Scope & Margin Guard** panel on the out-of-scope ti
 1. Click **Flag & Hold Ticket**:
    * Verify Jira applies the **`scopeshield-hold`** label, posts a ScopeShield Governance Hold comment, and updates the panel badge to **`ON HOLD`** / **`✓ Ticket Held for Scope`** (preserving Rovo's verdict and citation).
 2. Click **Draft Change Order in Confluence**:
-   * Verify ScopeShield generates a child page nested under your Confluence SOW titled `[Change Order] <KEY>: Add International SWIFT Wire Transfer` with pre-populated **Scope Deviation Analysis**, **Financial & Capacity Impact** table, and **Governance & Sign-Off** lines, and posts the link in Jira comments.
+   * Verify ScopeShield generates a child page nested under your Confluence SOW titled `[Change Order] <KEY>: Add International SWIFT Wire Transfer` with pre-populated **Scope Deviation Analysis**, **Financial & Capacity Impact** table, and Section 3 **Governance, SOW Owners & Sign-Off** (pre-filled with Teamwork Graph SOW Owner accountability + sign-off lines), and posts the link in Jira comments.
 3. Click **View Change Order in Confluence →** to inspect the live Confluence page.
 
 ### Test 5: Portfolio Margin & Scope Radar
